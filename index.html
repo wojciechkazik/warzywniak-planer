@@ -242,10 +242,174 @@ const GardenCalculator = () => {
       script.onload = () => {
         generatePDFChecklist();
       };
+      script.onerror = () => {
+        // Fallback - eksport jako HTML do druku
+        alert('PDF niedostępny w tym środowisku. Eksportuję jako HTML do druku.');
+        exportChecklistToHTML();
+      };
       document.head.appendChild(script);
     } else {
       generatePDFChecklist();
     }
+  };
+
+  const exportChecklistToHTML = () => {
+    const totals = calculateTotals();
+    
+    // Grupujemy dane
+    const plantingSchedule = gardenData.selectedVegetables.reduce((acc, veg) => {
+      if (!acc[veg.plantingTime]) acc[veg.plantingTime] = [];
+      acc[veg.plantingTime].push(veg);
+      return acc;
+    }, {});
+
+    const wateringSchedule = gardenData.selectedVegetables.reduce((acc, veg) => {
+      if (!acc[veg.wateringFreq]) acc[veg.wateringFreq] = [];
+      acc[veg.wateringFreq].push(veg);
+      return acc;
+    }, {});
+
+    const harvestSchedule = gardenData.selectedVegetables.reduce((acc, veg) => {
+      if (!acc[veg.harvestTime]) acc[veg.harvestTime] = [];
+      acc[veg.harvestTime].push(veg);
+      return acc;
+    }, {});
+
+    const htmlContent = `
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Checklist Ogródka - ${gardenData.name || 'Mój plan'}</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 0 auto; padding: 20px; line-height: 1.6; }
+        h1 { color: #16a34a; border-bottom: 3px solid #16a34a; padding-bottom: 10px; }
+        h2 { color: #059669; margin-top: 30px; background: #f0fdf4; padding: 10px; border-radius: 5px; }
+        h3 { color: #047857; margin-top: 20px; }
+        .info-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 15px; border-radius: 8px; margin: 20px 0; }
+        .checkbox { margin-right: 10px; }
+        .task { margin: 8px 0; }
+        .subtask { margin-left: 20px; color: #64748b; font-size: 14px; }
+        .summary { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 15px; border-radius: 8px; }
+        ul { list-style: none; padding: 0; }
+        li { margin: 5px 0; }
+        @media print {
+            body { margin: 0; padding: 15px; font-size: 12px; }
+            h1 { font-size: 18px; }
+            h2 { font-size: 16px; break-after: avoid; }
+            .info-box, .summary { border: 1px solid #000; }
+        }
+    </style>
+</head>
+<body>
+    <h1>🌱 Checklist Ogródka Warzywnego</h1>
+    
+    <div class="info-box">
+        <strong>Plan:</strong> ${gardenData.name || 'Mój ogródek'}<br>
+        <strong>Data utworzenia:</strong> ${new Date().toLocaleDateString('pl-PL')}<br>
+        <strong>Powierzchnia dostępna:</strong> ${gardenData.area}m²<br>
+        <strong>Lokalizacja:</strong> ${gardenData.location} | <strong>Gleba:</strong> ${gardenData.soilType}
+    </div>
+
+    <h2>📋 PRZYGOTOWANIE OGRÓDKA</h2>
+    <ul>
+        <li class="task">☐ Przygotować ${totals.totalArea.toFixed(1)}m² powierzchni (z dostępnych ${gardenData.area}m²)</li>
+        <li class="task">☐ Sprawdzić pH gleby (typ: ${gardenData.soilType})</li>
+        <li class="task">☐ Przygotować ekspozycję na słońce (${gardenData.sunExposure})</li>
+        <li class="task">☐ Zakupić nasiona/sadzonki (łącznie ${totals.plantCount} roślin)</li>
+        <li class="task">☐ Przygotować system podlewania (${totals.totalWater.toFixed(1)}L wody dziennie)</li>
+        <li class="task">☐ Przygotować nawozy (sprawdź typ dla każdego warzywa)</li>
+        <li class="task">☐ Przygotować narzędzia ogrodnicze</li>
+    </ul>
+
+    <h2>🛒 LISTA ZAKUPÓW - NASIONA/SADZONKI</h2>
+    <ul>
+        ${gardenData.selectedVegetables.map(veg => 
+            `<li class="task">☐ ${veg.name}: ${veg.quantity} szt. (sadzenie: ${veg.plantingTime})</li>`
+        ).join('')}
+    </ul>
+
+    <h2>🌱 HARMONOGRAM SADZENIA</h2>
+    ${Object.entries(plantingSchedule).map(([period, vegs]) => `
+        <h3>${period.toUpperCase()}:</h3>
+        <ul>
+            ${vegs.map(veg => `
+                <li class="task">☐ Posadzić ${veg.name} (${veg.quantity} szt.) - głębokość ${veg.plantingDepth}cm</li>
+                <li class="subtask">Rozstaw: ${veg.spacing}m²/roślina | Nawozy: ${veg.fertilizer}</li>
+            `).join('')}
+        </ul>
+    `).join('')}
+
+    <h2>💧 HARMONOGRAM PODLEWANIA</h2>
+    ${Object.entries(wateringSchedule).map(([freq, vegs]) => `
+        <h3>PODLEWANIE ${freq.toUpperCase()}:</h3>
+        <ul>
+            ${vegs.map(veg => {
+                const totalWater = (veg.waterAmount * veg.quantity).toFixed(1);
+                return `<li class="task">☐ ${veg.name} (${veg.quantity} szt.) - ${totalWater}L łącznie</li>`;
+            }).join('')}
+        </ul>
+    `).join('')}
+
+    <h2>🥕 HARMONOGRAM ZBIORÓW</h2>
+    ${Object.entries(harvestSchedule).map(([period, vegs]) => `
+        <h3>${period.toUpperCase()}:</h3>
+        <ul>
+            ${vegs.map(veg => {
+                const expectedYield = (veg.yield * veg.quantity).toFixed(1);
+                return `<li class="task">☐ Zbierać ${veg.name} (oczekiwany plon: ${expectedYield}kg)</li>`;
+            }).join('')}
+        </ul>
+    `).join('')}
+
+    <h2>🔧 ZADANIA DODATKOWE</h2>
+    <ul>
+        <li class="task">☐ Regularne pielenie chwastów</li>
+        <li class="task">☐ Kontrola szkodników i chorób</li>
+        <li class="task">☐ Nawożenie według harmonogramu</li>
+        <li class="task">☐ Mulczowanie gleby</li>
+        <li class="task">☐ Prowadzenie dziennika ogrodowego</li>
+        <li class="task">☐ Przygotowanie na zimę (jesień)</li>
+        <li class="task">☐ Analiza plonów i planowanie na następny rok</li>
+    </ul>
+
+    <div class="summary">
+        <h2>📊 PODSUMOWANIE PLANU</h2>
+        <ul>
+            <li>• Liczba różnych warzyw: ${Object.keys(plantingSchedule).length}</li>
+            <li>• Łączna liczba roślin: ${totals.plantCount}</li>
+            <li>• Potrzebna powierzchnia: ${totals.totalArea.toFixed(1)}m²</li>
+            <li>• Oczekiwane plony: ${totals.totalYield.toFixed(1)}kg</li>
+            <li>• Dzienne zużycie wody: ${totals.totalWater.toFixed(1)}L</li>
+        </ul>
+    </div>
+
+    <p style="text-align: center; margin-top: 40px; color: #6b7280; font-size: 12px;">
+        Wygenerowano przez Kalkulator Ogródka Warzywnego<br>
+        ${new Date().toLocaleString('pl-PL')}
+    </p>
+
+    <script>
+        // Automatyczne otwarcie okna druku
+        window.onload = function() {
+            setTimeout(function() {
+                if (confirm('Czy chcesz wydrukować checklistę?')) {
+                    window.print();
+                }
+            }, 500);
+        };
+    </script>
+</body>
+</html>`;
+
+    const blob = new Blob([htmlContent], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `checklist_ogrodek_${gardenData.name || 'plan'}.html`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const generatePDFChecklist = () => {
