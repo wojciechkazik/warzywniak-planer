@@ -1,0 +1,1160 @@
+import React, { useState } from 'react';
+import { Save, Download, Plus, Trash2, Calculator, Droplets, Sprout, Sun, MapPin, Edit3, Check, X, FileText } from 'lucide-react';
+
+const GardenCalculator = () => {
+  const [activeTab, setActiveTab] = useState('basics');
+  const [editingVegetable, setEditingVegetable] = useState(null);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [gardenData, setGardenData] = useState({
+    name: '',
+    area: 0,
+    location: 'środkowa',
+    soilType: 'piaszczysta',
+    sunExposure: 'pełne słońce',
+    selectedVegetables: [],
+    layout: []
+  });
+
+  // Baza danych warzyw
+  const vegetablesDB = {
+    pomidor: {
+      name: 'Pomidor',
+      spacing: 0.5,
+      yield: 3.5,
+      plantingDepth: 1,
+      wateringFreq: 'codziennie',
+      waterAmount: 2,
+      fertilizer: 'wysokoazotowy',
+      plantingTime: 'maj-czerwiec',
+      harvestTime: 'lipiec-wrzesień',
+      difficulty: 'średnia',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['próchniczna', 'gliniasta']
+    },
+    ogórek: {
+      name: 'Ogórek',
+      spacing: 0.3,
+      yield: 2.8,
+      plantingDepth: 2,
+      wateringFreq: 'codziennie',
+      waterAmount: 1.5,
+      fertilizer: 'wysokoazotowy',
+      plantingTime: 'maj-czerwiec',
+      harvestTime: 'lipiec-sierpień',
+      difficulty: 'średnia',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['próchniczna']
+    },
+    sałata: {
+      name: 'Sałata',
+      spacing: 0.04,
+      yield: 0.3,
+      plantingDepth: 1,
+      wateringFreq: 'co 2 dni',
+      waterAmount: 0.5,
+      fertilizer: 'uniwersalny',
+      plantingTime: 'marzec-sierpień',
+      harvestTime: 'maj-październik',
+      difficulty: 'łatwa',
+      sunRequirement: 'półcień',
+      soilPref: ['próchniczna', 'piaszczysta']
+    },
+    marchew: {
+      name: 'Marchew',
+      spacing: 0.01,
+      yield: 0.8,
+      plantingDepth: 1.5,
+      wateringFreq: 'co 2 dni',
+      waterAmount: 0.3,
+      fertilizer: 'fosforowo-potasowy',
+      plantingTime: 'kwiecień-lipiec',
+      harvestTime: 'czerwiec-październik',
+      difficulty: 'łatwa',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['piaszczysta', 'próchniczna']
+    },
+    kapusta: {
+      name: 'Kapusta',
+      spacing: 0.25,
+      yield: 2.0,
+      plantingDepth: 1,
+      wateringFreq: 'co 2 dni',
+      waterAmount: 1.0,
+      fertilizer: 'wysokoazotowy',
+      plantingTime: 'kwiecień-maj',
+      harvestTime: 'lipiec-październik',
+      difficulty: 'średnia',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['gliniasta', 'próchniczna']
+    },
+    cukinia: {
+      name: 'Cukinia',
+      spacing: 1.0,
+      yield: 4.0,
+      plantingDepth: 2,
+      wateringFreq: 'codziennie',
+      waterAmount: 3.0,
+      fertilizer: 'wysokoazotowy',
+      plantingTime: 'maj-czerwiec',
+      harvestTime: 'lipiec-wrzesień',
+      difficulty: 'łatwa',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['próchniczna']
+    },
+    cebula: {
+      name: 'Cebula',
+      spacing: 0.02,
+      yield: 0.4,
+      plantingDepth: 3,
+      wateringFreq: 'co 3 dni',
+      waterAmount: 0.2,
+      fertilizer: 'fosforowo-potasowy',
+      plantingTime: 'marzec-kwiecień',
+      harvestTime: 'sierpień-wrzesień',
+      difficulty: 'łatwa',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['piaszczysta', 'gliniasta']
+    },
+    papryka: {
+      name: 'Papryka',
+      spacing: 0.3,
+      yield: 1.5,
+      plantingDepth: 1,
+      wateringFreq: 'codziennie',
+      waterAmount: 1.2,
+      fertilizer: 'uniwersalny',
+      plantingTime: 'maj-czerwiec',
+      harvestTime: 'sierpień-październik',
+      difficulty: 'średnia',
+      sunRequirement: 'pełne słońce',
+      soilPref: ['próchniczna']
+    }
+  };
+
+  const addVegetable = (vegetableKey, quantity) => {
+    const vegetable = vegetablesDB[vegetableKey];
+    const newVeg = {
+      id: Date.now(),
+      key: vegetableKey,
+      name: vegetable.name,
+      quantity: quantity,
+      ...vegetable
+    };
+    
+    setGardenData(prev => ({
+      ...prev,
+      selectedVegetables: [...prev.selectedVegetables, newVeg]
+    }));
+  };
+
+  const removeVegetable = (id) => {
+    setGardenData(prev => ({
+      ...prev,
+      selectedVegetables: prev.selectedVegetables.filter(v => v.id !== id)
+    }));
+  };
+
+  const editVegetable = (vegetable) => {
+    setEditingVegetable({ ...vegetable });
+    setShowEditModal(true);
+  };
+
+  const updateVegetable = (updatedVegetable) => {
+    setGardenData(prev => ({
+      ...prev,
+      selectedVegetables: prev.selectedVegetables.map(v => 
+        v.id === updatedVegetable.id ? updatedVegetable : v
+      )
+    }));
+    setShowEditModal(false);
+    setEditingVegetable(null);
+  };
+
+  const cancelEdit = () => {
+    setShowEditModal(false);
+    setEditingVegetable(null);
+  };
+
+  const calculateTotals = () => {
+    const totals = gardenData.selectedVegetables.reduce((acc, veg) => {
+      const areaNeeded = veg.spacing * veg.quantity;
+      const expectedYield = veg.yield * veg.quantity;
+      const waterDaily = veg.waterAmount * veg.quantity;
+      
+      return {
+        totalArea: acc.totalArea + areaNeeded,
+        totalYield: acc.totalYield + expectedYield,
+        totalWater: acc.totalWater + waterDaily,
+        plantCount: acc.plantCount + veg.quantity
+      };
+    }, { totalArea: 0, totalYield: 0, totalWater: 0, plantCount: 0 });
+
+    return totals;
+  };
+
+  const getRecommendations = () => {
+    const recommendations = [];
+    const totals = calculateTotals();
+    
+    if (totals.totalArea > gardenData.area) {
+      recommendations.push({
+        type: 'warning',
+        text: `Potrzebujesz ${totals.totalArea.toFixed(1)}m² powierzchni, a masz tylko ${gardenData.area}m². Rozważ zmniejszenie ilości roślin.`
+      });
+    }
+    
+    if (totals.totalWater > 50) {
+      recommendations.push({
+        type: 'info',
+        text: `Wysokie zapotrzebowanie na wodę (${totals.totalWater.toFixed(1)}L/dzień). Rozważ system nawadniania kropelkowego.`
+      });
+    }
+    
+    const incompatibleVegs = gardenData.selectedVegetables.filter(veg => 
+      !veg.soilPref.includes(gardenData.soilType)
+    );
+    
+    if (incompatibleVegs.length > 0) {
+      recommendations.push({
+        type: 'warning',
+        text: `Te warzywa mogą nie nadawać się do Twojej gleby (${gardenData.soilType}): ${incompatibleVegs.map(v => v.name).join(', ')}`
+      });
+    }
+    
+    return recommendations;
+  };
+
+  const exportData = () => {
+    const dataStr = JSON.stringify(gardenData, null, 2);
+    const dataBlob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(dataBlob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ogrodek_${gardenData.name || 'plan'}.json`;
+    link.click();
+  };
+
+  const exportChecklistToPDF = () => {
+    // Dynamicznie ładujemy jsPDF z CDN
+    if (typeof window.jsPDF === 'undefined') {
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+      script.onload = () => {
+        generatePDFChecklist();
+      };
+      document.head.appendChild(script);
+    } else {
+      generatePDFChecklist();
+    }
+  };
+
+  const generatePDFChecklist = () => {
+    const { jsPDF } = window.jsPDF;
+    const doc = new jsPDF();
+    const totals = calculateTotals();
+    
+    // Nagłówek
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    doc.text('🌱 Checklist Ogródka Warzywnego', 20, 25);
+    
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Plan: ${gardenData.name || 'Mój ogródek'}`, 20, 38);
+    doc.text(`Data utworzenia: ${new Date().toLocaleDateString('pl-PL')}`, 20, 48);
+    doc.text(`Powierzchnia dostępna: ${gardenData.area}m²`, 20, 58);
+    
+    let yPos = 75;
+    
+    // Sekcja przygotowania
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('📋 PRZYGOTOWANIE OGRÓDKA', 20, yPos);
+    yPos += 12;
+    
+    const prepTasks = [
+      `☐ Przygotować ${totals.totalArea.toFixed(1)}m² powierzchni (z dostępnych ${gardenData.area}m²)`,
+      `☐ Sprawdzić pH gleby (typ: ${gardenData.soilType})`,
+      `☐ Przygotować ekspozycję na słońce (${gardenData.sunExposure})`,
+      `☐ Zakupić nasiona/sadzonki (łącznie ${totals.plantCount} roślin)`,
+      `☐ Przygotować system podlewania (${totals.totalWater.toFixed(1)}L wody dziennie)`,
+      `☐ Przygotować nawozy (sprawdź typ dla każdego warzywa)`,
+      `☐ Przygotować narzędzia ogrodnicze`
+    ];
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    prepTasks.forEach(task => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.text(task, 25, yPos);
+      yPos += 7;
+    });
+    
+    // Sekcja zakupów
+    yPos += 8;
+    if (yPos > 250) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('🛒 LISTA ZAKUPÓW - NASIONA/SADZONKI', 20, yPos);
+    yPos += 12;
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    gardenData.selectedVegetables.forEach(veg => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.text(`☐ ${veg.name}: ${veg.quantity} szt. (sadzenie: ${veg.plantingTime})`, 25, yPos);
+      yPos += 7;
+    });
+    
+    // Sekcja sadzenia z terminami
+    yPos += 10;
+    if (yPos > 250) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('🌱 HARMONOGRAM SADZENIA', 20, yPos);
+    yPos += 12;
+    
+    // Grupujemy po terminach sadzenia
+    const plantingSchedule = gardenData.selectedVegetables.reduce((acc, veg) => {
+      if (!acc[veg.plantingTime]) acc[veg.plantingTime] = [];
+      acc[veg.plantingTime].push(veg);
+      return acc;
+    }, {});
+    
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    Object.entries(plantingSchedule).forEach(([period, vegs]) => {
+      if (yPos > 265) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${period.toUpperCase()}:`, 25, yPos);
+      yPos += 8;
+      doc.setFont('helvetica', 'normal');
+      vegs.forEach(veg => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        doc.text(`☐ Posadzić ${veg.name} (${veg.quantity} szt.) - głębokość ${veg.plantingDepth}cm`, 35, yPos);
+        doc.text(`   Rozstaw: ${veg.spacing}m²/roślina | Nawozy: ${veg.fertilizer}`, 35, yPos + 5);
+        yPos += 12;
+      });
+      yPos += 4;
+    });
+    
+    // Sekcja podlewania
+    yPos += 8;
+    if (yPos > 240) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('💧 HARMONOGRAM PODLEWANIA', 20, yPos);
+    yPos += 12;
+    
+    const wateringSchedule = gardenData.selectedVegetables.reduce((acc, veg) => {
+      if (!acc[veg.wateringFreq]) acc[veg.wateringFreq] = [];
+      acc[veg.wateringFreq].push(veg);
+      return acc;
+    }, {});
+    
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    Object.entries(wateringSchedule).forEach(([freq, vegs]) => {
+      if (yPos > 260) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.text(`PODLEWANIE ${freq.toUpperCase()}:`, 25, yPos);
+      yPos += 8;
+      doc.setFont('helvetica', 'normal');
+      vegs.forEach(veg => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        const totalWater = (veg.waterAmount * veg.quantity).toFixed(1);
+        doc.text(`☐ ${veg.name} (${veg.quantity} szt.) - ${totalWater}L łącznie`, 35, yPos);
+        yPos += 7;
+      });
+      yPos += 5;
+    });
+    
+    // Sekcja zbiorów
+    yPos += 10;
+    if (yPos > 240) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('🥕 HARMONOGRAM ZBIORÓW', 20, yPos);
+    yPos += 12;
+    
+    // Grupujemy po terminach zbiorów
+    const harvestSchedule = gardenData.selectedVegetables.reduce((acc, veg) => {
+      if (!acc[veg.harvestTime]) acc[veg.harvestTime] = [];
+      acc[veg.harvestTime].push(veg);
+      return acc;
+    }, {});
+    
+    doc.setFontSize(11);
+    doc.setFont('helvetica', 'normal');
+    Object.entries(harvestSchedule).forEach(([period, vegs]) => {
+      if (yPos > 265) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${period.toUpperCase()}:`, 25, yPos);
+      yPos += 8;
+      doc.setFont('helvetica', 'normal');
+      vegs.forEach(veg => {
+        if (yPos > 270) {
+          doc.addPage();
+          yPos = 20;
+        }
+        const expectedYield = (veg.yield * veg.quantity).toFixed(1);
+        doc.text(`☐ Zbierać ${veg.name} (oczekiwany plon: ${expectedYield}kg)`, 35, yPos);
+        yPos += 7;
+      });
+      yPos += 5;
+    });
+    
+    // Sekcja dodatkowych zadań
+    yPos += 10;
+    if (yPos > 200) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(14);
+    doc.setFont('helvetica', 'bold');
+    doc.text('🔧 ZADANIA DODATKOWE', 20, yPos);
+    yPos += 12;
+    
+    const additionalTasks = [
+      '☐ Regularne pielenie chwastów',
+      '☐ Kontrola szkodników i chorób',
+      '☐ Nawożenie według harmonogramu',
+      '☐ Mulczowanie gleby',
+      '☐ Prowadzenie dziennika ogrodowego',
+      '☐ Przygotowanie na zimę (jesień)',
+      '☐ Analiza plonów i planowanie na następny rok'
+    ];
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    additionalTasks.forEach(task => {
+      if (yPos > 270) {
+        doc.addPage();
+        yPos = 20;
+      }
+      doc.text(task, 25, yPos);
+      yPos += 7;
+    });
+    
+    // Stopka z podsumowaniem
+    yPos += 15;
+    if (yPos > 240) {
+      doc.addPage();
+      yPos = 20;
+    }
+    
+    doc.setFontSize(12);
+    doc.setFont('helvetica', 'bold');
+    doc.text('📊 PODSUMOWANIE PLANU:', 20, yPos);
+    yPos += 10;
+    
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text(`• Liczba różnych warzyw: ${Object.keys(plantingSchedule).length}`, 25, yPos);
+    doc.text(`• Łączna liczba roślin: ${totals.plantCount}`, 25, yPos + 7);
+    doc.text(`• Potrzebna powierzchnia: ${totals.totalArea.toFixed(1)}m²`, 25, yPos + 14);
+    doc.text(`• Oczekiwane plony: ${totals.totalYield.toFixed(1)}kg`, 25, yPos + 21);
+    doc.text(`• Dzienne zużycie wody: ${totals.totalWater.toFixed(1)}L`, 25, yPos + 28);
+    
+    yPos += 45;
+    doc.setFontSize(8);
+    doc.setFont('helvetica', 'italic');
+    doc.text('Wygenerowano przez Kalkulator Ogródka Warzywnego', 20, yPos);
+    doc.text(`Lokalizacja: ${gardenData.location} | Typ gleby: ${gardenData.soilType}`, 20, yPos + 7);
+    
+    // Zapisz PDF
+    doc.save(`checklist_ogrodek_${gardenData.name || 'plan'}.pdf`);
+  };
+
+  const tabs = [
+    { id: 'basics', name: 'Podstawy', icon: MapPin },
+    { id: 'vegetables', name: 'Warzywa', icon: Sprout },
+    { id: 'calculator', name: 'Kalkulatory', icon: Calculator },
+    { id: 'watering', name: 'Podlewanie', icon: Droplets },
+    { id: 'summary', name: 'Podsumowanie', icon: Save }
+  ];
+
+  return (
+    <div className="max-w-6xl mx-auto p-6 bg-gradient-to-br from-green-50 to-blue-50 min-h-screen">
+      <div className="bg-white rounded-xl shadow-lg overflow-hidden">
+        {/* Header */}
+        <div className="bg-gradient-to-r from-green-600 to-green-700 text-white p-6">
+          <h1 className="text-3xl font-bold flex items-center gap-3">
+            <Sprout className="w-8 h-8" />
+            Kalkulator Ogródka Warzywnego
+          </h1>
+          <p className="mt-2 opacity-90">Zaplanuj swój idealny ogród warzywniak</p>
+        </div>
+
+        {/* Navigation */}
+        <div className="flex flex-wrap border-b bg-gray-50">
+          {tabs.map(tab => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex items-center gap-2 px-6 py-3 font-medium transition-colors ${
+                activeTab === tab.id
+                  ? 'bg-white text-green-600 border-b-2 border-green-600'
+                  : 'text-gray-600 hover:text-green-600 hover:bg-gray-100'
+              }`}
+            >
+              <tab.icon className="w-4 h-4" />
+              {tab.name}
+            </button>
+          ))}
+        </div>
+
+        {/* Content */}
+        <div className="p-6">
+          {/* Podstawy */}
+          {activeTab === 'basics' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-800">Informacje podstawowe</h2>
+              
+              <div className="grid md:grid-cols-2 gap-6">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Nazwa ogródka
+                  </label>
+                  <input
+                    type="text"
+                    value={gardenData.name}
+                    onChange={(e) => setGardenData(prev => ({ ...prev, name: e.target.value }))}
+                    className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                    placeholder="Mój ogródek warzywny"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Powierzchnia (m²)
+                  </label>
+                  <input
+                    type="number"
+                    value={gardenData.area}
+                    onChange={(e) => setGardenData(prev => ({ ...prev, area: parseFloat(e.target.value) || 0 }))}
+                    className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                    placeholder="20"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Lokalizacja
+                  </label>
+                  <select
+                    value={gardenData.location}
+                    onChange={(e) => setGardenData(prev => ({ ...prev, location: e.target.value }))}
+                    className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                  >
+                    <option value="północna">Północna Polska</option>
+                    <option value="środkowa">Środkowa Polska</option>
+                    <option value="południowa">Południowa Polska</option>
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Typ gleby
+                  </label>
+                  <select
+                    value={gardenData.soilType}
+                    onChange={(e) => setGardenData(prev => ({ ...prev, soilType: e.target.value }))}
+                    className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                  >
+                    <option value="piaszczysta">Piaszczysta</option>
+                    <option value="gliniasta">Gliniasta</option>
+                    <option value="próchniczna">Próchniczna</option>
+                  </select>
+                </div>
+                
+                <div className="md:col-span-2">
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    Nasłonecznienie
+                  </label>
+                  <select
+                    value={gardenData.sunExposure}
+                    onChange={(e) => setGardenData(prev => ({ ...prev, sunExposure: e.target.value }))}
+                    className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+                  >
+                    <option value="pełne słońce">Pełne słońce (6+ godzin)</option>
+                    <option value="częściowe słońce">Częściowe słońce (4-6 godzin)</option>
+                    <option value="półcień">Półcień (2-4 godziny)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Warzywa */}
+          {activeTab === 'vegetables' && (
+            <div className="space-y-6">
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold text-gray-800">Wybierz warzywa</h2>
+              </div>
+              
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Object.entries(vegetablesDB).map(([key, veg]) => (
+                  <VegetableCard 
+                    key={key} 
+                    vegetableKey={key} 
+                    vegetable={veg} 
+                    onAdd={addVegetable}
+                    soilType={gardenData.soilType}
+                    sunExposure={gardenData.sunExposure}
+                  />
+                ))}
+              </div>
+              
+              {gardenData.selectedVegetables.length > 0 && (
+                <div className="mt-8">
+                  <h3 className="text-xl font-semibold mb-4">Wybrane warzywa</h3>
+                  <div className="space-y-3">
+                    {gardenData.selectedVegetables.map(veg => (
+                      <div key={veg.id} className="flex items-center justify-between p-4 bg-green-50 rounded-lg">
+                        <div className="flex items-center gap-4">
+                          <div>
+                            <h4 className="font-medium">{veg.name}</h4>
+                            <p className="text-sm text-gray-600">
+                              Ilość: {veg.quantity} | Powierzchnia: {(veg.spacing * veg.quantity).toFixed(1)}m² | Plon: {(veg.yield * veg.quantity).toFixed(1)}kg
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              Woda: {(veg.waterAmount * veg.quantity).toFixed(1)}L/dzień | Sadzenie: {veg.plantingTime}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          <button
+                            onClick={() => editVegetable(veg)}
+                            className="p-2 text-blue-600 hover:bg-blue-100 rounded-full transition-colors"
+                            title="Edytuj warzywo"
+                          >
+                            <Edit3 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => removeVegetable(veg.id)}
+                            className="p-2 text-red-600 hover:bg-red-100 rounded-full transition-colors"
+                            title="Usuń warzywo"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Kalkulatory */}
+          {activeTab === 'calculator' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-800">Kalkulatory</h2>
+              
+              {gardenData.selectedVegetables.length === 0 ? (
+                <div className="text-center py-12 text-gray-500">
+                  Najpierw wybierz warzywa w zakładce "Warzywa"
+                </div>
+              ) : (
+                <CalculatorSection vegetables={gardenData.selectedVegetables} />
+              )}
+            </div>
+          )}
+
+          {/* Podlewanie */}
+          {activeTab === 'watering' && (
+            <div className="space-y-6">
+              <h2 className="text-2xl font-bold text-gray-800">Plan podlewania</h2>
+              
+              {gardenData.selectedVegetables.length === 0 ? (
+                <div className="text-center py-12 text-gray-500">
+                  Najpierw wybierz warzywa w zakładce "Warzywa"
+                </div>
+              ) : (
+                <WateringSection vegetables={gardenData.selectedVegetables} />
+              )}
+            </div>
+          )}
+
+          {/* Podsumowanie */}
+          {activeTab === 'summary' && (
+            <div className="space-y-6">
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <h2 className="text-2xl font-bold text-gray-800">Podsumowanie planu</h2>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={exportData}
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                  >
+                    <Download className="w-4 h-4" />
+                    Eksportuj JSON
+                  </button>
+                  <button
+                    onClick={exportChecklistToPDF}
+                    className="flex items-center justify-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+                    disabled={gardenData.selectedVegetables.length === 0}
+                  >
+                    <FileText className="w-4 h-4" />
+                    Eksportuj Checklistę PDF
+                  </button>
+                </div>
+              </div>
+              
+              {gardenData.selectedVegetables.length === 0 ? (
+                <div className="text-center py-12 text-gray-500">
+                  <Sprout className="w-12 h-12 mx-auto mb-4 text-gray-300" />
+                  <p className="text-lg font-medium mb-2">Najpierw wybierz warzywa</p>
+                  <p className="text-sm">Przejdź do zakładki "Warzywa" i dodaj rośliny do swojego ogródka</p>
+                </div>
+              ) : (
+                <>
+                  {/* Informacja o checkliście */}
+                  <div className="bg-blue-50 p-4 rounded-lg mb-6">
+                    <h3 className="font-medium text-blue-800 mb-2 flex items-center gap-2">
+                      <FileText className="w-4 h-4" />
+                      Co zawiera checklist PDF?
+                    </h3>
+                    <div className="text-sm text-blue-700 grid md:grid-cols-2 gap-2">
+                      <div>
+                        <p>✓ Lista przygotowań i zakupów</p>
+                        <p>✓ Harmonogram sadzenia z terminami</p>
+                      </div>
+                      <div>
+                        <p>✓ Plan podlewania z ilościami wody</p>
+                        <p>✓ Kalendarz zbiorów z oczekiwanymi plonami</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <SummarySection 
+                    gardenData={gardenData} 
+                    totals={calculateTotals()} 
+                    recommendations={getRecommendations()} 
+                  />
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Modal edycji warzywa */}
+      {showEditModal && editingVegetable && (
+        <EditVegetableModal 
+          vegetable={editingVegetable}
+          onSave={updateVegetable}
+          onCancel={cancelEdit}
+        />
+      )}
+    </div>
+  );
+};
+
+// Modal edycji warzywa
+const EditVegetableModal = ({ vegetable, onSave, onCancel }) => {
+  const [editedVeg, setEditedVeg] = useState({ ...vegetable });
+
+  const handleSave = () => {
+    if (editedVeg.quantity < 1) {
+      alert('Ilość musi być większa niż 0');
+      return;
+    }
+    if (editedVeg.yield < 0 || editedVeg.waterAmount < 0 || editedVeg.spacing <= 0) {
+      alert('Wartości nie mogą być ujemne');
+      return;
+    }
+    
+    onSave(editedVeg);
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="p-6">
+          <div className="flex items-center justify-between mb-6">
+            <h3 className="text-xl font-bold text-gray-800">Edytuj warzywo</h3>
+            <button
+              onClick={onCancel}
+              className="p-2 text-gray-500 hover:bg-gray-100 rounded-full"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Warzywo
+              </label>
+              <div className="p-3 bg-gray-100 rounded-lg text-gray-800 font-medium">
+                {editedVeg.name}
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ilość roślin
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={editedVeg.quantity}
+                onChange={(e) => setEditedVeg(prev => ({ 
+                  ...prev, 
+                  quantity: Math.max(1, parseInt(e.target.value) || 1) 
+                }))}
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Powierzchnia na roślinę (m²)
+              </label>
+              <input
+                type="number"
+                step="0.01"
+                min="0.01"
+                value={editedVeg.spacing}
+                onChange={(e) => setEditedVeg(prev => ({ 
+                  ...prev, 
+                  spacing: Math.max(0.01, parseFloat(e.target.value) || 0.01) 
+                }))}
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Łączna powierzchnia: {(editedVeg.spacing * editedVeg.quantity).toFixed(2)}m²
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Oczekiwany plon na roślinę (kg)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={editedVeg.yield}
+                onChange={(e) => setEditedVeg(prev => ({ 
+                  ...prev, 
+                  yield: Math.max(0, parseFloat(e.target.value) || 0) 
+                }))}
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Łączny plon: {(editedVeg.yield * editedVeg.quantity).toFixed(1)}kg
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Zapotrzebowanie wodne na roślinę (L/dzień)
+              </label>
+              <input
+                type="number"
+                step="0.1"
+                min="0"
+                value={editedVeg.waterAmount}
+                onChange={(e) => setEditedVeg(prev => ({ 
+                  ...prev, 
+                  waterAmount: Math.max(0, parseFloat(e.target.value) || 0) 
+                }))}
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                Łączne zapotrzebowanie: {(editedVeg.waterAmount * editedVeg.quantity).toFixed(1)}L/dzień
+              </p>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Częstotliwość podlewania
+              </label>
+              <select
+                value={editedVeg.wateringFreq}
+                onChange={(e) => setEditedVeg(prev => ({ 
+                  ...prev, 
+                  wateringFreq: e.target.value 
+                }))}
+                className="w-full p-3 border rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500"
+              >
+                <option value="codziennie">Codziennie</option>
+                <option value="co 2 dni">Co 2 dni</option>
+                <option value="co 3 dni">Co 3 dni</option>
+                <option value="2 razy w tygodniu">2 razy w tygodniu</option>
+                <option value="raz w tygodniu">Raz w tygodniu</option>
+              </select>
+            </div>
+
+            <div className="bg-green-50 p-4 rounded-lg">
+              <h4 className="font-medium text-green-800 mb-2">Podsumowanie:</h4>
+              <div className="text-sm text-green-700 space-y-1">
+                <p>• {editedVeg.quantity} roślin {editedVeg.name}</p>
+                <p>• Powierzchnia: {(editedVeg.spacing * editedVeg.quantity).toFixed(2)}m²</p>
+                <p>• Oczekiwany plon: {(editedVeg.yield * editedVeg.quantity).toFixed(1)}kg</p>
+                <p>• Zapotrzebowanie wodne: {(editedVeg.waterAmount * editedVeg.quantity).toFixed(1)}L/dzień</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex gap-3 mt-6">
+            <button
+              onClick={handleSave}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+            >
+              <Check className="w-4 h-4" />
+              Zapisz zmiany
+            </button>
+            <button
+              onClick={onCancel}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium"
+            >
+              <X className="w-4 h-4" />
+              Anuluj
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Komponenty pomocnicze
+const VegetableCard = ({ vegetableKey, vegetable, onAdd, soilType, sunExposure }) => {
+  const [quantity, setQuantity] = useState(1);
+  
+  const isCompatible = vegetable.soilPref.includes(soilType) && 
+    (vegetable.sunRequirement === sunExposure || vegetable.sunRequirement === 'pełne słońce');
+  
+  return (
+    <div className={`p-4 rounded-lg border-2 ${isCompatible ? 'border-green-200 bg-green-50' : 'border-orange-200 bg-orange-50'}`}>
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="font-semibold text-gray-800">{vegetable.name}</h3>
+        <span className={`px-2 py-1 rounded text-xs font-medium ${
+          vegetable.difficulty === 'łatwa' ? 'bg-green-100 text-green-800' :
+          vegetable.difficulty === 'średnia' ? 'bg-yellow-100 text-yellow-800' :
+          'bg-red-100 text-red-800'
+        }`}>
+          {vegetable.difficulty}
+        </span>
+      </div>
+      
+      <div className="text-sm text-gray-600 mb-3 space-y-1">
+        <p>📏 {vegetable.spacing}m²/roślina</p>
+        <p>🥬 {vegetable.yield}kg/roślina</p>
+        <p>💧 {vegetable.waterAmount}L/dzień</p>
+        <p>🌱 {vegetable.plantingTime}</p>
+      </div>
+      
+      {!isCompatible && (
+        <p className="text-xs text-orange-600 mb-2">
+          ⚠️ Może nie nadawać się do Twoich warunków
+        </p>
+      )}
+      
+      <div className="flex items-center gap-2">
+        <input
+          type="number"
+          min="1"
+          value={quantity}
+          onChange={(e) => setQuantity(Math.max(1, parseInt(e.target.value) || 1))}
+          className="w-16 p-1 border rounded text-center text-sm"
+        />
+        <button
+          onClick={() => onAdd(vegetableKey, quantity)}
+          className="flex items-center gap-1 px-3 py-1 bg-green-600 text-white rounded text-sm hover:bg-green-700 transition-colors"
+        >
+          <Plus className="w-3 h-3" />
+          Dodaj
+        </button>
+      </div>
+    </div>
+  );
+};
+
+const CalculatorSection = ({ vegetables }) => {
+  const totals = vegetables.reduce((acc, veg) => {
+    return {
+      totalArea: acc.totalArea + (veg.spacing * veg.quantity),
+      totalYield: acc.totalYield + (veg.yield * veg.quantity),
+      totalPlants: acc.totalPlants + veg.quantity,
+      totalWater: acc.totalWater + (veg.waterAmount * veg.quantity)
+    };
+  }, { totalArea: 0, totalYield: 0, totalPlants: 0, totalWater: 0 });
+
+  return (
+    <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="bg-blue-50 p-6 rounded-lg text-center">
+        <div className="text-2xl font-bold text-blue-600">{totals.totalArea.toFixed(1)}</div>
+        <div className="text-sm text-gray-600">m² powierzchni potrzebne</div>
+      </div>
+      
+      <div className="bg-green-50 p-6 rounded-lg text-center">
+        <div className="text-2xl font-bold text-green-600">{totals.totalYield.toFixed(1)}</div>
+        <div className="text-sm text-gray-600">kg oczekiwane plony</div>
+      </div>
+      
+      <div className="bg-purple-50 p-6 rounded-lg text-center">
+        <div className="text-2xl font-bold text-purple-600">{totals.totalPlants}</div>
+        <div className="text-sm text-gray-600">roślin łącznie</div>
+      </div>
+      
+      <div className="bg-cyan-50 p-6 rounded-lg text-center">
+        <div className="text-2xl font-bold text-cyan-600">{totals.totalWater.toFixed(1)}</div>
+        <div className="text-sm text-gray-600">L wody dziennie</div>
+      </div>
+    </div>
+  );
+};
+
+const WateringSection = ({ vegetables }) => {
+  const wateringSchedule = vegetables.reduce((acc, veg) => {
+    if (!acc[veg.wateringFreq]) acc[veg.wateringFreq] = [];
+    acc[veg.wateringFreq].push({
+      name: veg.name,
+      quantity: veg.quantity,
+      waterPerPlant: veg.waterAmount,
+      totalWater: veg.waterAmount * veg.quantity
+    });
+    return acc;
+  }, {});
+
+  return (
+    <div className="space-y-6">
+      {Object.entries(wateringSchedule).map(([freq, vegs]) => (
+        <div key={freq} className="bg-blue-50 p-6 rounded-lg">
+          <h3 className="text-lg font-semibold mb-4 text-blue-800">Podlewanie {freq}</h3>
+          <div className="grid gap-3">
+            {vegs.map((veg, idx) => (
+              <div key={idx} className="flex justify-between items-center p-3 bg-white rounded">
+                <span className="font-medium">{veg.name} ({veg.quantity} szt.)</span>
+                <span className="text-blue-600 font-semibold">{veg.totalWater.toFixed(1)} L</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
+const SummarySection = ({ gardenData, totals, recommendations }) => {
+  return (
+    <div className="space-y-6">
+      <div className="bg-gray-50 p-6 rounded-lg">
+        <h3 className="text-lg font-semibold mb-4">Informacje o ogródku</h3>
+        <div className="grid md:grid-cols-2 gap-4">
+          <div><strong>Nazwa:</strong> {gardenData.name || 'Bez nazwy'}</div>
+          <div><strong>Powierzchnia:</strong> {gardenData.area}m²</div>
+          <div><strong>Lokalizacja:</strong> {gardenData.location}</div>
+          <div><strong>Typ gleby:</strong> {gardenData.soilType}</div>
+        </div>
+      </div>
+
+      <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-green-100 p-4 rounded-lg text-center">
+          <div className="text-xl font-bold text-green-700">{totals.plantCount}</div>
+          <div className="text-sm text-gray-600">roślin</div>
+        </div>
+        <div className="bg-blue-100 p-4 rounded-lg text-center">
+          <div className="text-xl font-bold text-blue-700">{totals.totalArea.toFixed(1)}m²</div>
+          <div className="text-sm text-gray-600">powierzchnia</div>
+        </div>
+        <div className="bg-purple-100 p-4 rounded-lg text-center">
+          <div className="text-xl font-bold text-purple-700">{totals.totalYield.toFixed(1)}kg</div>
+          <div className="text-sm text-gray-600">plony</div>
+        </div>
+        <div className="bg-cyan-100 p-4 rounded-lg text-center">
+          <div className="text-xl font-bold text-cyan-700">{totals.totalWater.toFixed(1)}L</div>
+          <div className="text-sm text-gray-600">woda/dzień</div>
+        </div>
+      </div>
+
+      {recommendations.length > 0 && (
+        <div className="space-y-3">
+          <h3 className="text-lg font-semibold">Rekomendacje</h3>
+          {recommendations.map((rec, idx) => (
+            <div key={idx} className={`p-4 rounded-lg ${
+              rec.type === 'warning' ? 'bg-orange-100 border-l-4 border-orange-500' :
+              'bg-blue-100 border-l-4 border-blue-500'
+            }`}>
+              <p className="text-sm">{rec.text}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {gardenData.selectedVegetables.length > 0 && (
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Wybrane warzywa</h3>
+          <div className="overflow-x-auto">
+            <table className="w-full bg-white rounded-lg overflow-hidden shadow">
+              <thead className="bg-green-600 text-white">
+                <tr>
+                  <th className="p-3 text-left">Warzywo</th>
+                  <th className="p-3 text-center">Ilość</th>
+                  <th className="p-3 text-center">Powierzchnia</th>
+                  <th className="p-3 text-center">Oczekiwany plon</th>
+                  <th className="p-3 text-center">Woda/dzień</th>
+                </tr>
+              </thead>
+              <tbody>
+                {gardenData.selectedVegetables.map((veg, idx) => (
+                  <tr key={veg.id} className={idx % 2 === 0 ? 'bg-gray-50' : 'bg-white'}>
+                    <td className="p-3 font-medium">{veg.name}</td>
+                    <td className="p-3 text-center">{veg.quantity}</td>
+                    <td className="p-3 text-center">{(veg.spacing * veg.quantity).toFixed(1)}m²</td>
+                    <td className="p-3 text-center">{(veg.yield * veg.quantity).toFixed(1)}kg</td>
+                    <td className="p-3 text-center">{(veg.waterAmount * veg.quantity).toFixed(1)}L</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default GardenCalculator;
